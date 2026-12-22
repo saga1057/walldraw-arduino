@@ -376,44 +376,89 @@ void line(float x,float y)
 
 
 //********************************
+//Original version of nc that only moves when both X and Y are present
+// void nc(String st)
+// {
+
+//   String xx,yy,zz;
+//   int ok=1;
+
+
+//   st.toUpperCase();
+  
+//   float x,y,z;
+//   int px,py,pz;
+
+//   px = st.indexOf('X');
+//   py = st.indexOf('Y');
+//   pz = st.indexOf('Z');
+  
+//   if (px==-1 || py==-1) ok=0; 
+//   if (pz==-1) 
+//     {
+//       pz=st.length();
+//     }
+//     else
+//     {   
+//       zz = st.substring(pz+1,st.length());
+//       z  = zz.toFloat();
+//       if (z>0)  pen_up();
+//       if (z<=0) pen_down();
+//     }
+
+//   xx = st.substring(px+1,py);
+//   yy = st.substring(py+1,pz);
+  
+  
+  
+//   xx.trim();//Indentation, remove trailing spaces*/
+//   yy.trim();
+
+//   if (ok) line(xx.toFloat(),yy.toFloat());
+// }
+//Version of nc that allows movement when either X or Y are present
 void nc(String st)
 {
-
-String xx,yy,zz;
-int ok=1;
-
-
   st.toUpperCase();
-  
-  float x,y,z;
-  int px,py,pz;
-  px = st.indexOf('X');
-  py = st.indexOf('Y');
-  pz = st.indexOf('Z');
-  if (px==-1 || py==-1) ok=0; 
-  if (pz==-1) 
-    {
-      pz=st.length();
-    }
-    else
-    {   
-      zz = st.substring(pz+1,st.length());
-      z  = zz.toFloat();
-      if (z>0)  pen_up();
-      if (z<=0) pen_down();
-    }
 
-  xx = st.substring(px+1,py);
-  yy = st.substring(py+1,pz);
-  
-  
-  
-  xx.trim();//Indentation, remove trailing spaces*/
-  yy.trim();
+  String xx, yy, zz;
 
-  if (ok) line(xx.toFloat(),yy.toFloat()); //Made xx negative to fix issue with x-axis mirroring (image upside down)
+  int px = st.indexOf('X');
+  int py = st.indexOf('Y');
+  int pz = st.indexOf('Z');
+
+  float z;  
+  // Store the current values for X and Y
+  float x = posx, y = posy;
+  
+
+  // Update X and Y if present.
+  if (px >= 0){
+    xx = st.substring(px + 1);
+    xx.trim();
+    x = xx.toFloat();
+  }
+    
+  if (py >= 0){
+    yy = st.substring(py + 1);
+    yy.trim();
+    y = yy.toFloat();
+  }
+
+  // Lift/Lower the pen
+  if (pz==-1) {
+    pz=st.length();
+  } else {   
+    zz = st.substring(pz+1,st.length());
+    z  = zz.toFloat();
+    if (z>0)  pen_up();
+    if (z<=0) pen_down();
+  }
+
+  // Draw line if either X or Y is present.
+  if (px >= 0 || py >= 0)
+    line(x, y);
 }
-
 //**********************
 void drawfile( String filename)
 {
@@ -447,10 +492,9 @@ void drawfile( String filename)
     
     myFile.close();
     
-  }
-  else
+  }else{
     Serial.println("Open file error.");
-
+  }
 }
 
 
