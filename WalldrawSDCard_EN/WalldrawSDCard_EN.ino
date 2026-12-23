@@ -1,7 +1,5 @@
-//"Named" shops on Taobaohttps://somebodys.taobao.com/
 //Update Date 2020/06/04
 //Wall Drawing Machine
-//Products corresponding to this program https://item.taobao.com/item.htm?id=597354643355
 
 //Web version program connection:
 //Github：  https://github.com/shihaipeng03/Walldraw
@@ -11,9 +9,7 @@
 //Please refer to the documentation for instructions on how to make these adjustments.
 
 
-
 #include <TinyStepper_28BYJ_48.h>		//For the stepper motor library: if you do not have this library, press Ctrl+Shift+I, search for "Stepper_28BYJ_48" in the Library Manager, and install it.
-	//If you encounter an error, please watch the video tutorial, starting at the 2:30 mark. https://www.bilibili.com/video/BV1ff4y1975o/
 #include <Servo.h>
 #include <SD.h>  //An SD card reader module or a TF card reader module is required. If the library is not available, press Ctrl+Shift+I to search for SD in the Library Manager and install it.
 
@@ -32,7 +28,7 @@
 
 
 #define step_delay      1   //The waiting time (in microseconds) for each stepper motor step
-#define TPD             300   //Turning wait time (milliseconds): Due to inertia, the pen will continue to move, so we will wait for the pen to come to a stop before moving again.
+#define TPD             500   //Turning wait time (milliseconds): Due to inertia, the pen will continue to move, so we will wait for the pen to come to a stop before moving again. Default: 300
 
 
 //The two motors rotate in opposite directions: 1 clockwise, -1 counterclockwise.
@@ -51,7 +47,6 @@ static long laststep1, laststep2; //Current line length Pen position
 #define LIMXMIN       (-X_SEPARATION*0.5)   //x-axis minimum value
 
 /* Vertical distance parameters: Positive values are below the drawing board, theoretically infinitely large as long as the drawing board is big enough; negative values are above the pen (before powering on).
-	For detailed information, please refer to the documentation. https://github.com/shihaipeng03/Walldraw
 */
 #define LIMYMAX         (-440)   //Maximum value on the y-axis, at the bottom of the drawing board. Default = -440
 #define LIMYMIN         (440)    //The minimum y-axis value is the vertical distance from the fixed points of the top left and right lines on the drawing board to the pen. Default = 440
@@ -62,7 +57,7 @@ static long laststep1, laststep2; //Current line length Pen position
 //The angle parameters of the pen-lifting servo motor depend on the placement of the swing arm and require adjustment.
 #define PEN_UP_ANGLE    95  //Lift the pen. Default = 60.
 #define PEN_DOWN_ANGLE  70  //Put pen to paper. Default = 90.
-//Proposal : Up = 100 & Down = 60
+//To prevent excessive shaking, try to keep the difference between up and down 30 degrees or less.
 //Parameters that need to be adjusted. [ToDo]: Look for way to move them to txt file on SD Card =============================================
 
 
@@ -160,8 +155,11 @@ void pen_down()
   {
     ps=PEN_DOWN_ANGLE;
     pen.write(ps);
-    delay(TPD);
-    Serial.println("===================[PEN_DOWN] :: "+ String(PEN_DOWN_ANGLE) +" ==========================");
+    delay(TPD); //A delay after going up to allow the mechanism to settle
+
+    Serial.print("=================== [PEN_DOWN] :: ");
+    Serial.print(PEN_DOWN_ANGLE);
+    Serial.println(" ==========================");
   }
 
 }
@@ -172,8 +170,11 @@ void pen_up()
   {
     ps=PEN_UP_ANGLE;
     pen.write(ps);
-    delay(TPD);
-    Serial.println("===================[PEN_UP] :: "+ String(PEN_UP_ANGLE) +" ==========================");
+    delay(TPD); //A delay after going up to allow the mechanism to settle
+
+    Serial.print("=================== [PEN_UP] :: ");
+    Serial.print(PEN_UP_ANGLE);
+    Serial.println(" ============================");
   }
 
   
@@ -376,46 +377,6 @@ void line(float x,float y)
 
 
 //********************************
-//Original version of nc that only moves when both X and Y are present
-// void nc(String st)
-// {
-
-//   String xx,yy,zz;
-//   int ok=1;
-
-
-//   st.toUpperCase();
-  
-//   float x,y,z;
-//   int px,py,pz;
-
-//   px = st.indexOf('X');
-//   py = st.indexOf('Y');
-//   pz = st.indexOf('Z');
-  
-//   if (px==-1 || py==-1) ok=0; 
-//   if (pz==-1) 
-//     {
-//       pz=st.length();
-//     }
-//     else
-//     {   
-//       zz = st.substring(pz+1,st.length());
-//       z  = zz.toFloat();
-//       if (z>0)  pen_up();
-//       if (z<=0) pen_down();
-//     }
-
-//   xx = st.substring(px+1,py);
-//   yy = st.substring(py+1,pz);
-  
-  
-  
-//   xx.trim();//Indentation, remove trailing spaces*/
-//   yy.trim();
-
-//   if (ok) line(xx.toFloat(),yy.toFloat());
-// }
 //Version of nc that allows movement when either X or Y are present
 void nc(String st)
 {
@@ -451,6 +412,16 @@ void nc(String st)
   } else {   
     zz = st.substring(pz+1,st.length());
     z  = zz.toFloat();
+
+    #ifndef VERBOSE
+    Serial.print("Current Position: ["); //Print last position before pen was lifted/dropped.
+    Serial.print(x);
+    Serial.print(", ");
+    Serial.print(y);
+    Serial.println("]");
+    #endif
+
+    delay(TPD); //A delay before going up/down to make sure the pen reached its destination
     if (z>0)  pen_up();
     if (z<=0) pen_down();
   }
@@ -478,10 +449,13 @@ void drawfile( String filename)
       
       if (rr == char(10)) 
        {
+          #ifdef VERBOSE
           line++;
           Serial.print("Run nc #");
           Serial.print(line);
           Serial.println(" : "+rd);
+          #endif
+
           nc(rd);
           rd="";
         }
@@ -537,5 +511,6 @@ void loop() {
  
   drawfile("1.nc");  //1.nc is the filename of the Gcode file; you need to save the Gcode to your SD card.
 	//For Apple systems, please rename the file to something like 1.txt, as the system may change the filename when copying the nc file.
+  Serial.println("++++++++++++++++ :: FINISHED :: +++++++++++++++++++++++");
   while(1);
 }
